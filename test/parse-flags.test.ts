@@ -26,6 +26,8 @@ describe("parseFlags", () => {
       rolesPath: "roles.yaml",
       policyPath: "policy.yaml",
       headers: [],
+      only: [],
+      skip: [],
       outDir: DEFAULT_OUT_DIR,
       timeoutMs: DEFAULT_TIMEOUT_MS,
     });
@@ -112,6 +114,26 @@ describe("parseFlags", () => {
     expect(() =>
       parseFlags(["spec.yaml", "--base-url", "not a url", "--roles", "r", "--policy", "p"]),
     ).toThrow(/not a url/);
+  });
+
+  it("repeats only and skip and splits commas", () => {
+    const flags = parseFlags([
+      ...base,
+      "--only",
+      "getOrder, getHealth",
+      "--only=POST /notes",
+      "--skip",
+      "getHealth",
+      "--skip",
+      "/internal",
+    ]);
+    expect(flags.only).toEqual(["getOrder", "getHealth", "POST /notes"]);
+    expect(flags.skip).toEqual(["getHealth", "/internal"]);
+  });
+
+  it("rejects an empty only filter", () => {
+    expect(() => parseFlags([...base, "--only", ","])).toThrow(/--only needs a value/);
+    expect(() => parseFlags([...base, "--skip"])).toThrow(/--skip needs a value/);
   });
 
   it("rejects a header that has no name", () => {

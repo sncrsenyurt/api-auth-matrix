@@ -16,6 +16,8 @@ export type CliFlags = {
   rolesPath: string;
   policyPath: string;
   headers: HeaderLine[];
+  only: string[];
+  skip: string[];
   outDir: string;
   timeoutMs: number;
 };
@@ -34,6 +36,8 @@ export function helpText(): string {
     "  --roles <file>      role headers and cookies",
     "  --policy <file>     expected access per operation",
     "  --header <Name: v>  extra header, can be repeated",
+    "  --only <op>         keep operations by id, path, or METHOD path; repeatable",
+    "  --skip <op>         drop those operations; repeatable",
     "  --out <dir>         output directory (default ./auth-matrix-out)",
     "  --timeout <ms>      request timeout in milliseconds (default 30000)",
     "  -h, --help          show this help",
@@ -52,6 +56,8 @@ export function parseFlags(argv: string[]): CliFlags {
   let outDir: string | undefined;
   let timeoutMs: number | undefined;
   const headers: HeaderLine[] = [];
+  const only: string[] = [];
+  const skip: string[] = [];
   const seen = new Set<string>();
 
   const take = (flag: string, inline: string | undefined, index: { i: number }): string => {
@@ -113,6 +119,12 @@ export function parseFlags(argv: string[]): CliFlags {
         case "--header":
           headers.push(parseHeader(take(flag, inline, index)));
           break;
+        case "--only":
+          only.push(...splitFilters(flag, take(flag, inline, index)));
+          break;
+        case "--skip":
+          skip.push(...splitFilters(flag, take(flag, inline, index)));
+          break;
         case "--help":
         case "-h":
           throw new UsageError("use --help on its own");
@@ -148,9 +160,17 @@ export function parseFlags(argv: string[]): CliFlags {
     rolesPath,
     policyPath,
     headers,
+    only,
+    skip,
     outDir: outDir ?? DEFAULT_OUT_DIR,
     timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS,
   };
+}
+
+function splitFilters(flag: string, raw: string): string[] {
+  const parts = raw.split(",").map((part) => part.trim()).filter((part) => part.length > 0);
+  if (parts.length === 0) throw new UsageError(`${flag} needs a value`);
+  return parts;
 }
 
 function parseTimeout(raw: string): number {
