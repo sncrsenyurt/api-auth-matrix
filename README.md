@@ -6,13 +6,15 @@ A role is a name plus headers and cookies. A value can pull from the environment
 
 The spec loader follows local `$ref` pointers when it lists operations. I build a single call from examples, defaults, and enums. A role can carry resource ids, and the policy can map a parameter name onto one of those ids, so user A and user B use different order ids.
 
-The command calls each operation as each role and prints each mismatch: escalation, object-level, missing-auth, or over-blocked. A 2xx is allowed, 401 and 403 are denied, a network failure or timeout is an error, and any other status stays as it was. It still does not draw the matrix or write the json and html report.
+The command calls each operation as each role. I print a table of operations by role, then each mismatch: escalation, object-level, missing-auth, or over-blocked. A 2xx is allowed, 401 and 403 are denied, a network failure or timeout is an error, and any other status stays as it was. A hole is marked with a star in the table.
 
 ```
 api-auth-matrix ./openapi.yaml --base-url http://127.0.0.1:3000 --roles roles.yaml --policy policy.yaml
 ```
 
-`--header` can be repeated. `--out` defaults to `./auth-matrix-out`. `--timeout` defaults to 30000 milliseconds.
+`--header`, `--only`, and `--skip` can be repeated. `--only` and `--skip` take an operation id, a path, `GET /path`, or a pattern with `*`. `--out` defaults to `./auth-matrix-out`. I write `matrix.json` and `report.html` there. The page is one file, and each cell is colored by the result. `--timeout` defaults to 30000 milliseconds.
+
+I exit 0 when the run is clean, 2 when a hole is found, and 1 when the command fails.
 
 The roles file is one role per top-level key. `headers`, `cookies`, and `resources` are the only fields. An unknown field is an error. A placeholder whose variable is unset is an error. An empty string counts as set.
 
