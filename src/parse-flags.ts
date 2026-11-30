@@ -22,6 +22,19 @@ export type CliFlags = {
   timeoutMs: number;
 };
 
+export type SuggestFlags = {
+  spec: string;
+  baseUrl: string;
+  rolesPath: string;
+  headers: HeaderLine[];
+  only: string[];
+  skip: string[];
+  outDir: string;
+  timeoutMs: number;
+  outputPath: string;
+  force: boolean;
+};
+
 export const DEFAULT_OUT_DIR = "./auth-matrix-out";
 export const DEFAULT_TIMEOUT_MS = 30000;
 
@@ -30,6 +43,7 @@ const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 export function helpText(): string {
   return [
     "usage: api-auth-matrix <spec> --base-url <url> --roles <file> --policy <file>",
+    "       api-auth-matrix suggest <spec> --base-url <url> --roles <file> --output <file>",
     "",
     "  <spec>              OpenAPI 3 document, a file path or an http(s) url",
     "  --base-url <url>    base url of the api under test",
@@ -40,6 +54,8 @@ export function helpText(): string {
     "  --skip <op>         drop those operations; repeatable",
     "  --out <dir>         output directory (default ./auth-matrix-out)",
     "  --timeout <ms>      request timeout in milliseconds (default 30000)",
+    "  --output <file>     starter policy written by suggest",
+    "  --force             overwrite an existing starter policy",
     "  -h, --help          show this help",
   ].join("\n");
 }
@@ -49,12 +65,24 @@ export function isHelpRequest(argv: string[]): boolean {
 }
 
 export function parseFlags(argv: string[]): CliFlags {
+  return parseCommand(argv, "check");
+}
+
+export function parseSuggestFlags(argv: string[]): SuggestFlags {
+  return parseCommand(argv, "suggest");
+}
+
+function parseCommand(argv: string[], kind: "check"): CliFlags;
+function parseCommand(argv: string[], kind: "suggest"): SuggestFlags;
+function parseCommand(argv: string[], kind: "check" | "suggest"): CliFlags | SuggestFlags {
   let spec: string | undefined;
   let baseUrl: string | undefined;
   let rolesPath: string | undefined;
   let policyPath: string | undefined;
+  let outputPath: string | undefined;
   let outDir: string | undefined;
   let timeoutMs: number | undefined;
+  let force = false;
   const headers: HeaderLine[] = [];
   const only: string[] = [];
   const skip: string[] = [];
@@ -105,8 +133,20 @@ export function parseFlags(argv: string[]): CliFlags {
           rolesPath = take(flag, inline, index).trim();
           break;
         case "--policy":
+          if (kind === "suggest") throw new UsageError("suggest does not take --policy");
           once(flag);
           policyPath = take(flag, inline, index).trim();
+          break;
+        case "--output":
+          if (kind === "check") throw new UsageError("unknown flag --output");
+          once(flag);
+          outputPath = take(flag, inline, index).trim();
+          break;
+        case "--force":
+          if (kind === "check") throw new UsageError("unknown flag --force");
+          once(flag);
+          if (inline !== undefined) throw new UsageError("--force does not take a value");
+          force = true;
           break;
         case "--out":
           once(flag);
@@ -141,7 +181,8 @@ export function parseFlags(argv: string[]): CliFlags {
   if (!spec) throw new UsageError("missing OpenAPI spec path or url");
   if (!baseUrl) throw new UsageError("missing --base-url");
   if (!rolesPath) throw new UsageError("missing --roles");
-  if (!policyPath) throw new UsageError("missing --policy");
+  if (kind === "check" && !policyPath) throw new UsageError("missing --policy");
+  if (kind === "suggest" && !outputPath) throw new UsageError("missing --output");
   if (outDir !== undefined && outDir.length === 0) throw new UsageError("--out needs a value");
 
   let parsed: URL;
@@ -154,17 +195,20 @@ export function parseFlags(argv: string[]): CliFlags {
     throw new UsageError("--base-url must be http or https");
   }
 
-  return {
+  const shared = {
     spec,
     baseUrl,
     rolesPath,
-    policyPath,
     headers,
     only,
     skip,
     outDir: outDir ?? DEFAULT_OUT_DIR,
     timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS,
   };
+  if (kind === "suggest") {
+    return { ...shared, outputPath: outputPath ?? "", force };
+  }
+  return { ...shared, policyPath: policyPath ?? "" };
 }
 
 function splitFilters(flag: string, raw: string): string[] {
