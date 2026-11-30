@@ -10,11 +10,14 @@ The command calls each operation as each role. I print a table of operations by 
 
 ```
 api-auth-matrix ./openapi.yaml --base-url http://127.0.0.1:3000 --roles roles.yaml --policy policy.yaml
+api-auth-matrix suggest ./openapi.yaml --base-url http://127.0.0.1:3000 --roles roles.yaml --output policy.yaml
 ```
 
 `--header`, `--only`, and `--skip` can be repeated. `--only` and `--skip` take an operation id, a path, `GET /path`, or a pattern with `*`. `--out` defaults to `./auth-matrix-out`. I write `matrix.json` and `report.html` there. The page is one file, and each cell is colored by the result. `--timeout` defaults to 30000 milliseconds.
 
-I exit 0 when the run is clean, 2 when a hole is found, and 1 when the command fails.
+`suggest` runs the calls and writes a starter policy. Each operation lists the roles that got a 2xx. I will not replace an existing `--output` file unless `--force` is set.
+
+I exit 0 when the run is clean, 2 when a hole is found, and 1 when the command fails or the policy does not cover the spec. A missing operation and a policy entry that matches nothing are both printed.
 
 The roles file is one role per top-level key. `headers`, `cookies`, and `resources` are the only fields. An unknown field is an error. A placeholder whose variable is unset is an error. An empty string counts as set.
 
