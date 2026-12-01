@@ -1,0 +1,53 @@
+name: demo
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: run the tool against the demo
+        run: |
+          node demo/server.js &
+          pid=$!
+          ready=0
+          for _ in $(seq 1 50); do
+            if curl -sf http://127.0.0.1:3000/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 0.2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "demo did not start"
+            kill "$pid" || true
+            exit 1
+          fi
+          set +e
+          node dist/cli.js demo/openapi.yaml \
+            --base-url http://127.0.0.1:3000 \
+            --roles demo/roles.yaml \
+            --policy demo/policy.yaml \
+            --out demo-out
+          status=$?
+          set -e
+          kill "$pid" || true
+          if [ "$status" -ne 2 ]; then
+            echo "expected exit 2, got $status"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: html-report
+          path: demo-out/report.html
