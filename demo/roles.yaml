@@ -1,0 +1,23 @@
+anonymous: {}
+
+user:
+  headers:
+    Authorization: Bearer user-token
+  resources:
+    orderId: "1001"
+
+other_user:
+  headers:
+    Authorization: Bearer other-token
+  resources:
+    orderId: "1001"
+
+admin:
+  headers:
+    Authorization: Bearer admin-token
+  resources:
+    orderId: "1001"
+
+expired:
+  headers:
+    Authorization: Bearer expired-token

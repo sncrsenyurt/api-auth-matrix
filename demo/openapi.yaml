@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info:
+  title: shop
+  version: "1.0.0"
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      responses:
+        "200":
+          description: ok
+  /me:
+    get:
+      operationId: getMe
+      responses:
+        "200":
+          description: ok
+  /orders:
+    get:
+      operationId: listOrders
+      responses:
+        "200":
+          description: ok
+  /orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: "1001"
+    get:
+      operationId: getOrder
+      responses:
+        "200":
+          description: ok
+    delete:
+      operationId: deleteOrder
+      responses:
+        "204":
+          description: gone

@@ -1,0 +1,24 @@
+getHealth:
+  allow: public
+
+getMe:
+  allow:
+    - user
+    - other_user
+    - admin
+
+listOrders:
+  allow:
+    - user
+    - other_user
+    - admin
+
+getOrder:
+  allow: owner only
+  resources:
+    id: orderId
+
+deleteOrder:
+  allow: admin only
+  resources:
+    id: orderId
